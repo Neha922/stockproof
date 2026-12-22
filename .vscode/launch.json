@@ -1,0 +1,13 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "java",
+      "name": "StockProof Backend",
+      "request": "launch",
+      "mainClass": "com.stockproof.BackendApplication",
+      "envFile": "${workspaceFolder}/.env",
+      "vmArgs": "-Duser.timezone=Asia/Kolkata"
+    }
+  ]
+}

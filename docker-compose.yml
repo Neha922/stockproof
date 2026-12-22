@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: stockproof
+      POSTGRES_USER: stockproof
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    ports: ["5434:5432"]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+  mongo:
+    image: mongo:8
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: stockproof
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD}
+    ports: ["27017:27017"]
+    volumes: ["mongodata:/data/db"]
+volumes:
+  pgdata:
+  mongodata:

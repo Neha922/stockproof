@@ -1,0 +1,12 @@
+spring:
+  config:
+    import: optional:file:../.env[.properties]
+  datasource:
+    url: jdbc:postgresql://localhost:5434/stockproof
+    username: stockproof
+    password: ${DB_PASSWORD}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  mongodb:
+    uri: mongodb://stockproof:${MONGO_PASSWORD}@localhost:27017/stockproof?authSource=admin
