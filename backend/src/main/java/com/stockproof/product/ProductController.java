@@ -1,4 +1,5 @@
 package com.stockproof.product;
+
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
@@ -27,6 +28,8 @@ public class ProductController {
             @NotNull @PositiveOrZero @Digits(integer = 10, fraction = 2) BigDecimal price,
             @PositiveOrZero int minStock) {}
 
+    record StockChange(@NotNull @Min(-100000) @Max(100000) Integer change) {}
+
     @GetMapping
     public List<Product> list() {
         return repo.findByBusinessIdOrderByName(DEMO);
@@ -41,5 +44,13 @@ public class ProductController {
         } catch (DataIntegrityViolationException e) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Yeh SKU pehle se hai");
         }
+    }
+
+    @PostMapping("/{id}/stock")
+    public Product stock(@PathVariable UUID id, @Valid @RequestBody StockChange s) {
+        if (repo.changeStock(id, DEMO, s.change()) == 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Stock kam hai ya product nahi mila");
+        }
+        return repo.findById(id).orElseThrow();
     }
 }

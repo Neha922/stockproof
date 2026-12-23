@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 
-type Product = { id: string; name: string; sku: string; price: number; minStock: number };
+type Product = { id: string; name: string; sku: string; price: number; minStock: number; quantity: number };
 
 const empty = { name: '', sku: '', price: '', minStock: '0' };
 const labels = { name: 'Naam', sku: 'SKU', price: 'Price', minStock: 'Min stock' };
@@ -8,6 +8,7 @@ const labels = { name: 'Naam', sku: 'SKU', price: 'Price', minStock: 'Min stock'
 export default function Products() {
   const [items, setItems] = useState<Product[]>([]);
   const [form, setForm] = useState(empty);
+  const [amounts, setAmounts] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
 
   async function load() {
@@ -22,20 +23,36 @@ export default function Products() {
 
   useEffect(() => { load(); }, []);
 
-  async function save(e: FormEvent) {
-    e.preventDefault();
+  async function send(url: string, body: object, conflict: string) {
     setError('');
-    const res = await fetch('/api/v1/products', {
+    const res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...form, price: Number(form.price), minStock: Number(form.minStock) }),
+      body: JSON.stringify(body),
     });
     if (!res.ok) {
-      setError(res.status === 409 ? 'Yeh SKU pehle se hai' : 'Save nahi hua, details check karo');
+      setError(res.status === 409 ? conflict : 'Save nahi hua, details check karo');
+      return false;
+    }
+    await load();
+    return true;
+  }
+
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    const body = { ...form, price: Number(form.price), minStock: Number(form.minStock) };
+    if (await send('/api/v1/products', body, 'Yeh SKU pehle se hai')) setForm(empty);
+  }
+
+  async function changeStock(id: string, sign: 1 | -1) {
+    const amount = Number(amounts[id]);
+    if (!Number.isInteger(amount) || amount <= 0) {
+      setError('Sahi quantity daalo');
       return;
     }
-    setForm(empty);
-    load();
+    if (await send(`/api/v1/products/${id}/stock`, { change: sign * amount }, 'Itna stock nahi hai')) {
+      setAmounts((a) => ({ ...a, [id]: '' }));
+    }
   }
 
   return (
@@ -60,12 +77,24 @@ export default function Products() {
       {error && <p style={{ color: 'red' }}>{error}</p>}
       <table cellPadding={8}>
         <thead>
-          <tr><th>Naam</th><th>SKU</th><th>Price</th><th>Min stock</th></tr>
+          <tr><th>Naam</th><th>SKU</th><th>Price</th><th>Min stock</th><th>Quantity</th><th>Stock IN / OUT</th></tr>
         </thead>
         <tbody>
           {items.map((p) => (
             <tr key={p.id}>
               <td>{p.name}</td><td>{p.sku}</td><td>₹{p.price}</td><td>{p.minStock}</td>
+              <td style={{ color: p.quantity < p.minStock ? 'red' : undefined }}>{p.quantity}</td>
+              <td>
+                <input
+                  type="number"
+                  min="1"
+                  aria-label={`${p.name} quantity`}
+                  value={amounts[p.id] ?? ''}
+                  onChange={(e) => setAmounts({ ...amounts, [p.id]: e.target.value })}
+                />
+                <button onClick={() => changeStock(p.id, 1)}>IN</button>
+                <button onClick={() => changeStock(p.id, -1)}>OUT</button>
+              </td>
             </tr>
           ))}
         </tbody>

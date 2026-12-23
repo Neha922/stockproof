@@ -1,4 +1,5 @@
 package com.stockproof.product;
+
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -21,6 +22,9 @@ public class Product {
     @Column(name = "min_stock")
     private int minStock;
 
+    @Column(insertable = false, updatable = false)
+    private int quantity;
+
     @Column(name = "created_at")
     private Instant createdAt = Instant.now();
 
@@ -39,5 +43,6 @@ public class Product {
     public String getSku() { return sku; }
     public BigDecimal getPrice() { return price; }
     public int getMinStock() { return minStock; }
+    public int getQuantity() { return quantity; }
     public Instant getCreatedAt() { return createdAt; }
 }
