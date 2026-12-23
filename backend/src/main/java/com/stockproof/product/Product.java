@@ -1,5 +1,4 @@
-package com.stockproof.Product;
-
+package com.stockproof.product;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.Instant;

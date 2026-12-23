@@ -1,5 +1,4 @@
-package com.stockproof.Product;
-
+package com.stockproof.product;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
