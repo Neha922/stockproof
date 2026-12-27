@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import Login from './Login'
 import Products from './Products'
+import './styles.css'
 
 function App() {
   const [token, setToken] = useState(sessionStorage.getItem('token'))
@@ -16,18 +17,28 @@ function App() {
     setToken(null)
   }
 
-  return (
-    <main style={{ fontFamily: 'system-ui', padding: 32 }}>
-      <h1>StockProof</h1>
-      {token ? (
-        <>
-          <button onClick={logout}>Log out</button>
-          <Products />
-        </>
-      ) : (
+  if (!token) {
+    return (
+      <div className="auth">
+        <div>
+          <h1>StockProof</h1>
+          <p>Every stock change, on record.</p>
+        </div>
         <Login onLogin={login} />
-      )}
-    </main>
+      </div>
+    )
+  }
+
+  return (
+    <>
+      <header>
+        <h1>StockProof</h1>
+        <button onClick={logout}>Log out</button>
+      </header>
+      <main>
+        <Products />
+      </main>
+    </>
   )
 }
 

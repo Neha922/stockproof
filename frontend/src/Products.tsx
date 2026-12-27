@@ -5,7 +5,7 @@ type Product = { id: string; name: string; sku: string; price: number; minStock:
 type Movement = { id: string; change: number; quantityAfter: number; createdAt: string; changedBy?: string };
 
 const empty = { name: '', sku: '', price: '', minStock: '0' };
-const labels = { name: 'Name', sku: 'SKU', price: 'Price', minStock: 'Min stock' };
+const labels = { name: 'Product name', sku: 'SKU', price: 'Price (₹)', minStock: 'Minimum stock' };
 
 export default function Products() {
   const [items, setItems] = useState<Product[]>([]);
@@ -13,6 +13,9 @@ export default function Products() {
   const [amounts, setAmounts] = useState<Record<string, string>>({});
   const [history, setHistory] = useState<{ name: string; rows: Movement[] } | null>(null);
   const [error, setError] = useState('');
+
+  const lowCount = items.filter((p) => p.quantity < p.minStock).length;
+  const stockValue = items.reduce((sum, p) => sum + p.price * p.quantity, 0);
 
   async function load() {
     try {
@@ -70,64 +73,86 @@ export default function Products() {
   }
 
   return (
-    <section>
-      <h2>Products</h2>
-      <form onSubmit={save}>
+    <>
+      <div className="stats">
+        <div className="card">Products<strong>{items.length}</strong></div>
+        <div className="card">Stock value<strong>₹{stockValue.toLocaleString('en-IN')}</strong></div>
+        <div className={lowCount ? 'card warn' : 'card'}>Low stock<strong>{lowCount}</strong></div>
+      </div>
+
+      <form className="card add" onSubmit={save}>
         {(Object.keys(empty) as (keyof typeof empty)[]).map((key) => (
-          <input
-            key={key}
-            placeholder={labels[key]}
-            aria-label={labels[key]}
-            type={key === 'price' || key === 'minStock' ? 'number' : 'text'}
-            min="0"
-            step={key === 'price' ? '0.01' : '1'}
-            required
-            value={form[key]}
-            onChange={(e) => setForm({ ...form, [key]: e.target.value })}
-          />
+          <label key={key}>
+            {labels[key]}
+            <input
+              type={key === 'price' || key === 'minStock' ? 'number' : 'text'}
+              min="0"
+              step={key === 'price' ? '0.01' : '1'}
+              required
+              value={form[key]}
+              onChange={(e) => setForm({ ...form, [key]: e.target.value })}
+            />
+          </label>
         ))}
-        <button type="submit">Add</button>
+        <button type="submit" className="primary">Add product</button>
       </form>
-      {error && <p style={{ color: 'red' }}>{error}</p>}
-      <table cellPadding={8}>
-        <thead>
-          <tr><th>Name</th><th>SKU</th><th>Price</th><th>Min stock</th><th>Quantity</th><th>Stock IN / OUT</th></tr>
-        </thead>
-        <tbody>
-          {items.map((p) => (
-            <tr key={p.id}>
-              <td>{p.name}</td><td>{p.sku}</td><td>₹{p.price}</td><td>{p.minStock}</td>
-              <td style={{ color: p.quantity < p.minStock ? 'red' : undefined }}>{p.quantity}</td>
-              <td>
-                <input
-                  type="number"
-                  min="1"
-                  aria-label={`${p.name} quantity`}
-                  value={amounts[p.id] ?? ''}
-                  onChange={(e) => setAmounts({ ...amounts, [p.id]: e.target.value })}
-                />
-                <button onClick={() => changeStock(p, 1)}>IN</button>
-                <button onClick={() => changeStock(p, -1)}>OUT</button>
-                <button onClick={() => showHistory(p)}>History</button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+
+      {error && <p className="error" role="alert">{error}</p>}
+
+      <div className="card scroll">
+        <table>
+          <thead>
+            <tr><th>Product</th><th>Price</th><th>Stock level</th><th>Status</th><th>Update stock</th></tr>
+          </thead>
+          <tbody>
+            {items.map((p) => {
+              const low = p.quantity < p.minStock;
+              const full = Math.min(100, (p.quantity / Math.max(p.minStock * 2, 1)) * 100);
+              return (
+                <tr key={p.id}>
+                  <td><b>{p.name}</b><small>{p.sku}</small></td>
+                  <td>₹{p.price}</td>
+                  <td>
+                    {p.quantity} <small>minimum {p.minStock}</small>
+                    <div className="bar"><i className={low ? 'low' : ''} style={{ width: `${full}%` }} /></div>
+                  </td>
+                  <td><span className={low ? 'badge low' : 'badge'}>{low ? 'Low stock' : 'In stock'}</span></td>
+                  <td className="actions">
+                    <input
+                      type="number"
+                      min="1"
+                      placeholder="Qty"
+                      aria-label={`${p.name} quantity`}
+                      value={amounts[p.id] ?? ''}
+                      onChange={(e) => setAmounts({ ...amounts, [p.id]: e.target.value })}
+                    />
+                    <button className="primary" onClick={() => changeStock(p, 1)}>In</button>
+                    <button onClick={() => changeStock(p, -1)}>Out</button>
+                    <button className="link" onClick={() => showHistory(p)}>History</button>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        {items.length === 0 && <p>No products yet. Add your first product above.</p>}
+      </div>
+
       {history && (
-        <>
-          <h3>History of {history.name}</h3>
+        <div className="card">
+          <h2>History of {history.name}</h2>
           {history.rows.length === 0 && <p>No records yet</p>}
           <ul>
             {history.rows.map((m) => (
               <li key={m.id}>
-                {new Date(m.createdAt).toLocaleString('en-IN')}: {m.change > 0 ? 'IN' : 'OUT'} {Math.abs(m.change)}, balance {m.quantityAfter}
-                {m.changedBy && `, by ${m.changedBy}`}
+                <b className={m.change > 0 ? 'in' : 'out'}>{m.change > 0 ? '+' : ''}{m.change}</b>
+                <span>Balance {m.quantityAfter}</span>
+                <small>{new Date(m.createdAt).toLocaleString('en-IN')} {m.changedBy}</small>
               </li>
             ))}
           </ul>
-        </>
+        </div>
       )}
-    </section>
+    </>
   );
 }
