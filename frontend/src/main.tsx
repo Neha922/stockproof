@@ -3,11 +3,12 @@ import { createRoot } from 'react-dom/client'
 import Login from './Login'
 import Products from './Products'
 import Suppliers from './Suppliers'
+import PurchaseOrders from './PurchaseOrders'
 import './styles.css'
 
 function App() {
   const [token, setToken] = useState(sessionStorage.getItem('token'))
-  const [page, setPage] = useState<'products' | 'suppliers'>('products')
+  const [page, setPage] = useState<'products' | 'suppliers' | 'orders'>('products')
 
   function login(value: string) {
     sessionStorage.setItem('token', value)
@@ -38,10 +39,15 @@ function App() {
         <nav>
           <button className={page === 'products' ? 'active' : ''} onClick={() => setPage('products')}>Products</button>
           <button className={page === 'suppliers' ? 'active' : ''} onClick={() => setPage('suppliers')}>Suppliers</button>
+          <button className={page === 'orders' ? 'active' : ''} onClick={() => setPage('orders')}>Orders</button>
         </nav>
         <button onClick={logout}>Log out</button>
       </header>
-      <main>{page === 'products' ? <Products /> : <Suppliers />}</main>
+      <main>
+        {page === 'products' && <Products />}
+        {page === 'suppliers' && <Suppliers />}
+        {page === 'orders' && <PurchaseOrders />}
+      </main>
     </>
   )
 }
