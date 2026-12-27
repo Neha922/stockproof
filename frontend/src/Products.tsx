@@ -1,14 +1,16 @@
 import { useEffect, useState, type FormEvent } from 'react';
 
 type Product = { id: string; name: string; sku: string; price: number; minStock: number; quantity: number };
+type Movement = { id: string; change: number; quantityAfter: number; createdAt: string };
 
 const empty = { name: '', sku: '', price: '', minStock: '0' };
-const labels = { name: 'Naam', sku: 'SKU', price: 'Price', minStock: 'Min stock' };
+const labels = { name: 'Name', sku: 'SKU', price: 'Price', minStock: 'Min stock' };
 
 export default function Products() {
   const [items, setItems] = useState<Product[]>([]);
   const [form, setForm] = useState(empty);
   const [amounts, setAmounts] = useState<Record<string, string>>({});
+  const [history, setHistory] = useState<{ name: string; rows: Movement[] } | null>(null);
   const [error, setError] = useState('');
 
   async function load() {
@@ -17,11 +19,21 @@ export default function Products() {
       if (!res.ok) throw new Error();
       setItems(await res.json());
     } catch {
-      setError('Products load nahi hue');
+      setError('Could not load products');
     }
   }
 
   useEffect(() => { load(); }, []);
+
+  async function showHistory(p: Product) {
+    setError('');
+    const res = await fetch(`/api/v1/products/${p.id}/history`);
+    if (!res.ok) {
+      setError('Could not load history');
+      return;
+    }
+    setHistory({ name: p.name, rows: await res.json() });
+  }
 
   async function send(url: string, body: object, conflict: string) {
     setError('');
@@ -31,7 +43,7 @@ export default function Products() {
       body: JSON.stringify(body),
     });
     if (!res.ok) {
-      setError(res.status === 409 ? conflict : 'Save nahi hua, details check karo');
+      setError(res.status === 409 ? conflict : 'Could not save. Please check the details');
       return false;
     }
     await load();
@@ -41,17 +53,18 @@ export default function Products() {
   async function save(e: FormEvent) {
     e.preventDefault();
     const body = { ...form, price: Number(form.price), minStock: Number(form.minStock) };
-    if (await send('/api/v1/products', body, 'Yeh SKU pehle se hai')) setForm(empty);
+    if (await send('/api/v1/products', body, 'This SKU already exists')) setForm(empty);
   }
 
-  async function changeStock(id: string, sign: 1 | -1) {
-    const amount = Number(amounts[id]);
+  async function changeStock(p: Product, sign: 1 | -1) {
+    const amount = Number(amounts[p.id]);
     if (!Number.isInteger(amount) || amount <= 0) {
-      setError('Sahi quantity daalo');
+      setError('Enter a valid quantity');
       return;
     }
-    if (await send(`/api/v1/products/${id}/stock`, { change: sign * amount }, 'Itna stock nahi hai')) {
-      setAmounts((a) => ({ ...a, [id]: '' }));
+    if (await send(`/api/v1/products/${p.id}/stock`, { change: sign * amount }, 'Not enough stock')) {
+      setAmounts((a) => ({ ...a, [p.id]: '' }));
+      await showHistory(p);
     }
   }
 
@@ -77,7 +90,7 @@ export default function Products() {
       {error && <p style={{ color: 'red' }}>{error}</p>}
       <table cellPadding={8}>
         <thead>
-          <tr><th>Naam</th><th>SKU</th><th>Price</th><th>Min stock</th><th>Quantity</th><th>Stock IN / OUT</th></tr>
+          <tr><th>Name</th><th>SKU</th><th>Price</th><th>Min stock</th><th>Quantity</th><th>Stock IN / OUT</th></tr>
         </thead>
         <tbody>
           {items.map((p) => (
@@ -92,13 +105,27 @@ export default function Products() {
                   value={amounts[p.id] ?? ''}
                   onChange={(e) => setAmounts({ ...amounts, [p.id]: e.target.value })}
                 />
-                <button onClick={() => changeStock(p.id, 1)}>IN</button>
-                <button onClick={() => changeStock(p.id, -1)}>OUT</button>
+                <button onClick={() => changeStock(p, 1)}>IN</button>
+                <button onClick={() => changeStock(p, -1)}>OUT</button>
+                <button onClick={() => showHistory(p)}>History</button>
               </td>
             </tr>
           ))}
         </tbody>
       </table>
+      {history && (
+        <>
+          <h3>History of {history.name}</h3>
+          {history.rows.length === 0 && <p>No records yet</p>}
+          <ul>
+            {history.rows.map((m) => (
+              <li key={m.id}>
+                {new Date(m.createdAt).toLocaleString('en-IN')}: {m.change > 0 ? 'IN' : 'OUT'} {Math.abs(m.change)}, balance {m.quantityAfter}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </section>
   );
 }
