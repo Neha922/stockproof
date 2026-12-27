@@ -10,4 +10,5 @@ public record StockMovement(
         String productId,
         int change,
         int quantityAfter,
-        Instant createdAt) {}
+        Instant createdAt,
+        String changedBy) {}

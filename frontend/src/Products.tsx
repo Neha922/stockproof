@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { api } from './api';
 
 type Product = { id: string; name: string; sku: string; price: number; minStock: number; quantity: number };
-type Movement = { id: string; change: number; quantityAfter: number; createdAt: string };
+type Movement = { id: string; change: number; quantityAfter: number; createdAt: string; changedBy?: string };
 
 const empty = { name: '', sku: '', price: '', minStock: '0' };
 const labels = { name: 'Name', sku: 'SKU', price: 'Price', minStock: 'Min stock' };
@@ -15,7 +16,7 @@ export default function Products() {
 
   async function load() {
     try {
-      const res = await fetch('/api/v1/products');
+      const res = await api('/api/v1/products');
       if (!res.ok) throw new Error();
       setItems(await res.json());
     } catch {
@@ -27,7 +28,7 @@ export default function Products() {
 
   async function showHistory(p: Product) {
     setError('');
-    const res = await fetch(`/api/v1/products/${p.id}/history`);
+    const res = await api(`/api/v1/products/${p.id}/history`);
     if (!res.ok) {
       setError('Could not load history');
       return;
@@ -37,7 +38,7 @@ export default function Products() {
 
   async function send(url: string, body: object, conflict: string) {
     setError('');
-    const res = await fetch(url, {
+    const res = await api(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
@@ -121,6 +122,7 @@ export default function Products() {
             {history.rows.map((m) => (
               <li key={m.id}>
                 {new Date(m.createdAt).toLocaleString('en-IN')}: {m.change > 0 ? 'IN' : 'OUT'} {Math.abs(m.change)}, balance {m.quantityAfter}
+                {m.changedBy && `, by ${m.changedBy}`}
               </li>
             ))}
           </ul>

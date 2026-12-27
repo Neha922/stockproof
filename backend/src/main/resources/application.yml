@@ -10,3 +10,6 @@ spring:
       ddl-auto: validate
   mongodb:
     uri: mongodb://stockproof:${MONGO_PASSWORD}@localhost:27017/stockproof?authSource=admin
+
+app:
+  jwt-secret: ${JWT_SECRET}

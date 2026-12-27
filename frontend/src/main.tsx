@@ -1,20 +1,32 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
+import Login from './Login'
 import Products from './Products'
 
 function App() {
-  const [status, setStatus] = useState('Checking...')
-  useEffect(() => {
-    fetch('/api/v1/health')
-      .then(r => (r.ok ? r.json() : Promise.reject()))
-      .then(d => setStatus(d.status))
-      .catch(() => setStatus('Backend not reachable. Start it on port 8080.'))
-  }, [])
+  const [token, setToken] = useState(sessionStorage.getItem('token'))
+
+  function login(value: string) {
+    sessionStorage.setItem('token', value)
+    setToken(value)
+  }
+
+  function logout() {
+    sessionStorage.removeItem('token')
+    setToken(null)
+  }
+
   return (
     <main style={{ fontFamily: 'system-ui', padding: 32 }}>
       <h1>StockProof</h1>
-      <p>Backend: {status}</p>
-      <Products />
+      {token ? (
+        <>
+          <button onClick={logout}>Log out</button>
+          <Products />
+        </>
+      ) : (
+        <Login onLogin={login} />
+      )}
     </main>
   )
 }
