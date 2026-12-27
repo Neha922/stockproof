@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { api } from './api';
+import Receive from './Receive';
 
 type Option = { id: string; name: string };
 type Order = { id: string; poNumber: string; supplierName: string; status: string; total: number; items: string };
@@ -13,6 +14,7 @@ export default function PurchaseOrders() {
   const [supplierId, setSupplierId] = useState('');
   const [lines, setLines] = useState([blank]);
   const [error, setError] = useState('');
+  const [receiving, setReceiving] = useState<Order | null>(null);
 
   const total = lines.reduce((sum, l) => sum + Number(l.quantity) * Number(l.unitPrice), 0);
 
@@ -41,7 +43,7 @@ export default function PurchaseOrders() {
       body: JSON.stringify({ supplierId, lines }),
     });
     if (!res.ok) {
-      setError('Could not save. Do not list the same product twice');
+      setError(`Could not save (error ${res.status})`);
       return;
     }
     setSupplierId('');
@@ -52,7 +54,7 @@ export default function PurchaseOrders() {
   return (
     <>
       <form className="card po" onSubmit={save}>
-        <select required value={supplierId} onChange={(e) => setSupplierId(e.target.value)}>
+        <select required aria-label="Supplier" value={supplierId} onChange={(e) => setSupplierId(e.target.value)}>
           <option value="">Choose supplier</option>
           {suppliers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
         </select>
@@ -86,6 +88,11 @@ export default function PurchaseOrders() {
 
       {error && <p className="error" role="alert">{error}</p>}
 
+      {receiving && (
+        <Receive key={receiving.id} poId={receiving.id} poNumber={receiving.poNumber}
+          onDone={() => { setReceiving(null); get('/api/v1/purchase-orders', setOrders); }} />
+      )}
+
       <div className="card scroll">
         <table>
           <thead><tr><th>PO number</th><th>Supplier</th><th>Items</th><th>Total</th><th>Status</th></tr></thead>
@@ -93,7 +100,11 @@ export default function PurchaseOrders() {
             {orders.map((o) => (
               <tr key={o.id}>
                 <td><b>{o.poNumber}</b></td><td>{o.supplierName}</td><td>{o.items}</td>
-                <td>₹{o.total.toLocaleString('en-IN')}</td><td><span className="badge">{o.status}</span></td>
+                <td>₹{o.total.toLocaleString('en-IN')}</td>
+                <td>
+                  <span className="badge">{o.status}</span>{' '}
+                  {o.status !== 'RECEIVED' && <button onClick={() => setReceiving(o)}>Receive</button>}
+                </td>
               </tr>
             ))}
           </tbody>
