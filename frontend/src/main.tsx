@@ -4,11 +4,14 @@ import Login from './Login'
 import Products from './Products'
 import Suppliers from './Suppliers'
 import PurchaseOrders from './PurchaseOrders'
+import Invoices from './Invoices'
 import './styles.css'
+
+const pages = { products: 'Products', suppliers: 'Suppliers', orders: 'Orders', invoices: 'Invoices' }
 
 function App() {
   const [token, setToken] = useState(sessionStorage.getItem('token'))
-  const [page, setPage] = useState<'products' | 'suppliers' | 'orders'>('products')
+  const [page, setPage] = useState<keyof typeof pages>('products')
 
   function login(value: string) {
     sessionStorage.setItem('token', value)
@@ -37,9 +40,9 @@ function App() {
       <header>
         <h1>StockProof</h1>
         <nav>
-          <button className={page === 'products' ? 'active' : ''} onClick={() => setPage('products')}>Products</button>
-          <button className={page === 'suppliers' ? 'active' : ''} onClick={() => setPage('suppliers')}>Suppliers</button>
-          <button className={page === 'orders' ? 'active' : ''} onClick={() => setPage('orders')}>Orders</button>
+          {(Object.keys(pages) as (keyof typeof pages)[]).map((key) => (
+            <button key={key} className={page === key ? 'active' : ''} onClick={() => setPage(key)}>{pages[key]}</button>
+          ))}
         </nav>
         <button onClick={logout}>Log out</button>
       </header>
@@ -47,6 +50,7 @@ function App() {
         {page === 'products' && <Products />}
         {page === 'suppliers' && <Suppliers />}
         {page === 'orders' && <PurchaseOrders />}
+        {page === 'invoices' && <Invoices />}
       </main>
     </>
   )
